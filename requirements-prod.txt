@@ -1,0 +1,15 @@
+# 生产环境依赖清单（Linux 公网服务器 / 容器 / PaaS 使用本文件）
+# 安装：pip install -r requirements-prod.txt
+
+# Web 框架
+Flask>=3.0,<4.0
+
+# 视频节奏分析（headless 版本，无需图形库，适合服务器）
+opencv-python-headless>=4.8,<5.0
+numpy>=1.24,<3.0
+
+# 语音合成（依赖外网访问，失败时前端自动回退浏览器语音）
+edge-tts>=6.1,<8.0
+
+# 生产 WSGI 服务器（仅 Linux/macOS 可用；Windows 服务器请改用 waitress）
+gunicorn>=21.2

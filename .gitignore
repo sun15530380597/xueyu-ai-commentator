@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# 运行期数据（上传视频、合成音频、导出稿件）
+runtime_data/
+
+# 本地/环境相关
+.env
+*.log
+.DS_Store
+Thumbs.db
+*.zip

@@ -1,0 +1,29 @@
+# Render.com 蓝图部署配置
+# 用法：把本项目推送到 Git 仓库，在 Render 控制台 New → Blueprint 选择该仓库即可
+# 说明：Render 会自动注入 PORT，gunicorn.conf.py 已自动读取
+services:
+  - type: web
+    name: xueyu-ai-commentator
+    runtime: python
+    plan: starter          # 免费版实例内存较小，长视频分析建议 starter 及以上
+    region: singapore      # 国内访问较快，可按需改为 oregon / frankfurt
+    buildCommand: pip install -r requirements-prod.txt
+    startCommand: gunicorn -c gunicorn.conf.py wsgi:app
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: XUEYU_NO_BROWSER
+        value: "1"
+      - key: XUEYU_THREADS
+        value: "8"
+      - key: XUEYU_TIMEOUT
+        value: "600"
+      - key: TZ
+        value: Asia/Shanghai
+    # 如需上传的视频在重启后仍可访问，挂载持久磁盘（需付费套餐）
+    # disk:
+    #   name: xueyu-data
+    #   mountPath: /opt/render/project/src/runtime_data
+    #   sizeGB: 5

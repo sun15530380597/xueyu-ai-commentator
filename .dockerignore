@@ -1,0 +1,15 @@
+# 构建镜像时忽略的内容
+.git
+.gitignore
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+runtime_data/
+*.zip
+*.log
+.DS_Store
+Thumbs.db
+使用说明.md
+部署说明.md

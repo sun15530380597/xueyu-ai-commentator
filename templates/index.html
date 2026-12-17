@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>雪语 · AI 冰雪赛事解说台</title>
+<link rel="stylesheet" href="/static/css/style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄</text></svg>" />
+</head>
+<body>
+<canvas id="snowfield" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true">
+  <span class="aurora-a"></span>
+  <span class="aurora-b"></span>
+  <span class="aurora-c"></span>
+</div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34">
+        <g stroke="url(#iceGrad)" stroke-width="2.6" stroke-linecap="round" fill="none">
+          <path d="M24 6 V42 M9 15 L39 33 M39 15 L9 33" />
+          <path d="M24 6 l-5 5 M24 6 l5 5 M24 42 l-5 -5 M24 42 l5 -5" />
+          <path d="M9 15 l7 1 M9 15 l1 -7 M39 33 l-7 -1 M39 33 l-1 7" />
+          <path d="M9 33 l7 -1 M9 33 l1 7 M39 15 l-7 1 M39 15 l1 -7" />
+        </g>
+        <defs>
+          <linearGradient id="iceGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#bdf3ff" />
+            <stop offset="60%" stop-color="#5ee0ff" />
+            <stop offset="100%" stop-color="#7c6bff" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <h1>雪语 <em>XUEYU</em></h1>
+      <p>AI 冰雪赛事智能解说台 · 导入素材即出解说</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="pill" id="healthPill"><i class="dot"></i> 引擎检测中</div>
+    <div class="pill ghost">七大冰雪项目 · 双模式解说</div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ 左：赛前建模 ============ -->
+  <aside class="panel setup">
+    <div class="panel-head">
+      <h2>赛前建模</h2>
+      <span class="tag">Pre-match</span>
+    </div>
+
+    <label class="field">
+      <span class="field-label">赛事名称</span>
+      <input id="eventName" type="text" placeholder="如：崇礼青少年短道速滑邀请赛" autocomplete="off" />
+    </label>
+
+    <div class="field">
+      <span class="field-label">运动项目 <small>决定事件类型与解说词库</small></span>
+      <div id="projectGrid" class="project-grid"></div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">解说模式</span>
+      <div class="segmented" id="modeSwitch">
+        <button type="button" data-mode="public" class="active">大众模式<small>规则科普 · 亲切</small></button>
+        <button type="button" data-mode="pro">专业模式<small>术语 · 战术</small></button>
+      </div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">选手名单 <small>逗号或换行分隔，可留空</small></span>
+      <textarea id="athletes" rows="3" placeholder="张一鸣, 李泽宇, 王思远"></textarea>
+    </label>
+
+    <div class="field-row">
+      <label class="field">
+        <span class="field-label">解说音色</span>
+        <select id="voiceSel"></select>
+      </label>
+      <label class="field">
+        <span class="field-label">语速 <b id="rateVal">正常</b></span>
+        <input id="rateRange" type="range" min="-20" max="30" value="0" step="5" />
+      </label>
+    </div>
+
+    <label class="switch">
+      <input id="voiceToggle" type="checkbox" checked />
+      <span class="switch-ui"></span>
+      <span class="switch-text">开启语音播报<small>联网走云端音色，断网自动切浏览器语音</small></span>
+    </label>
+
+    <button id="generateBtn" class="primary-btn" disabled>
+      <span class="btn-glow"></span>
+      <span class="btn-label">生成智能解说</span>
+    </button>
+    <p class="hint" id="setupHint">请先在右侧导入一段比赛视频</p>
+
+    <div class="panel-foot">
+      <div class="foot-line"><i></i> 本地运算，素材不出本机</div>
+      <div class="foot-line"><i></i> AIGC 生成内容，已自动标识</div>
+    </div>
+  </aside>
+
+  <!-- ============ 右：舞台 ============ -->
+  <section class="stage">
+    <!-- 上传区 -->
+    <div id="dropzone" class="dropzone">
+      <div class="ice-ring"></div>
+      <div class="drop-inner">
+        <div class="drop-icon">❄</div>
+        <h3>拖入比赛视频，或点击选择文件</h3>
+        <p>支持 MP4 / MOV / MKV / WEBM，时长 ≥ 3 秒，单文件 ≤ 2GB</p>
+        <div class="drop-tip">导入后自动完成节奏点识别 → 解说词生成 → 语音合成</div>
+      </div>
+      <input id="fileInput" type="file" accept="video/*" hidden />
+    </div>
+
+    <!-- 播放舞台 -->
+    <div id="playerCard" class="player-card hidden">
+      <div class="video-shell">
+        <video id="video" playsinline preload="metadata"></video>
+
+        <div class="v-top">
+          <div class="v-badge" id="vProject">—</div>
+          <div class="v-time"><span id="vCur">00:00</span> / <span id="vDur">00:00</span></div>
+        </div>
+
+        <div class="subtitle-layer">
+          <div id="subtitle" class="subtitle"></div>
+          <div id="subMeta" class="sub-meta"></div>
+        </div>
+
+        <div class="v-controls">
+          <button id="playBtn" class="icon-btn" title="播放 / 暂停">▶</button>
+          <div class="progress-shell" id="progressShell">
+            <canvas id="timeline" height="64"></canvas>
+            <div class="playhead" id="playhead"></div>
+          </div>
+          <button id="muteBtn" class="icon-btn" title="原声">🔈</button>
+        </div>
+        <div class="scanline"></div>
+      </div>
+
+      <!-- 指标 -->
+      <div class="metrics" id="metrics"></div>
+
+      <div class="stage-split">
+        <!-- 解说流 -->
+        <div class="panel script-panel">
+          <div class="panel-head">
+            <h2>实时解说流</h2>
+            <span class="tag" id="modeTag">大众模式</span>
+          </div>
+          <div id="scriptList" class="script-list"></div>
+          <div class="export-bar">
+            <button id="exportBtn" class="ghost-btn">导出解说稿</button>
+            <span id="exportTip" class="export-tip"></span>
+          </div>
+        </div>
+
+        <!-- 右列 -->
+        <div class="side-col">
+          <div class="panel">
+            <div class="panel-head"><h2>AI 高光切片</h2><span class="tag">Auto</span></div>
+            <div id="highlightList" class="highlight-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>项目与节奏分布</h2><span class="tag">Data</span></div>
+            <div id="projectInfo" class="project-info"></div>
+            <div id="typeBars" class="type-bars"></div>
+          </div>
+
+          <div class="panel compliance">
+            <div class="panel-head"><h2>合规与边界</h2></div>
+            <ul>
+              <li>事件类型为画面运动能量的启发式映射，用于驱动解说节奏，非精确动作识别。</li>
+              <li>涉及判罚的内容仅作提示，最终以裁判判定为准。</li>
+              <li>生成内容已按 AIGC 要求标识，素材与语音均在本机处理。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+<div id="loading" class="loading hidden">
+  <div class="snow-spinner"><span></span><span></span><span></span></div>
+  <p id="loadingText">正在分析画面节奏…</p>
+</div>
+
+<script src="/static/js/fx.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
